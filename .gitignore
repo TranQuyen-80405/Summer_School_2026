@@ -1,4 +1,9 @@
-*.pyc
-__pycache__/
+# Bỏ qua tất cả các file và thư mục
+/*
 
-maps/student_rl_policies/*.json
+# Nhưng giữ lại thư mục server và các file bên trong nó
+!/server/
+!/server/**
+
+# Giữ lại file .gitignore để nó được theo dõi
+!/.gitignore

@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LineMap Robot Simulator</title>
+    <style>
+        :root {
+            --bg-color: #f1f5f9; /* Slate 100 */
+            --container-bg: #ffffff; /* White card */
+            --text-color: #0f172a; /* Slate 900 */
+            --accent-blue: #0284c7; /* Sky 600 */
+            --accent-yellow: #d97706; /* Amber 600 */
+            --accent-pink: #be185d; /* Pink 700 */
+            --accent-brown: #7c2d12; /* Orange 900 */
+            --accent-purple: #6b21a8; /* Purple 700 */
+            --accent-gray: #475569; /* Slate 600 */
+            --border-color: #cbd5e1; /* Slate 300 */
+            --btn-active: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .app-window {
+            width: 100%;
+            max-width: 900px;
+            background-color: var(--container-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+        }
+
+        header {
+            text-align: center;
+            padding-bottom: 5px;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #1e293b;
+            letter-spacing: 0.02em;
+            margin-bottom: 5px;
+        }
+
+        .map-title {
+            color: var(--accent-blue);
+            font-size: 1.05rem;
+            font-weight: bold;
+        }
+
+        /* Canvas container */
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            background-color: #f8fafc;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+        }
+
+        canvas {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            cursor: crosshair;
+        }
+
+        /* Info Panel */
+        .info-panel {
+            background-color: #f8fafc;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .info-item {
+            font-family: Consolas, monospace;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .info-item.blue { color: var(--accent-blue); }
+        .info-item.yellow { color: var(--accent-yellow); }
+
+        /* Buttons and Sections */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .btn-row > button, .btn-row > div {
+            flex: 1;
+        }
+
+        button {
+            border: none;
+            border-radius: 4px;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Group Containers (like Tkinter LabelFrames) */
+        .label-frame {
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            position: relative;
+            padding: 18px 12px 12px 12px;
+            margin-top: 5px;
+        }
+
+        .label-frame-title {
+            position: absolute;
+            top: -10px;
+            left: 10px;
+            background-color: var(--container-bg);
+            padding: 0 6px;
+            font-size: 0.85rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        /* Special buttons color mappings based on original Tkinter colors */
+        .btn-astar { background-color: var(--accent-gray); }
+        .btn-run-rl { background-color: var(--accent-pink); }
+        .btn-reset-robot { background-color: var(--accent-brown); }
+
+        .btn-goal { background-color: #1e3a5f; }
+        .btn-subgoal { background-color: var(--accent-purple); }
+        .btn-obstacle { background-color: #5d4037; }
+
+        .btn-active {
+            outline: 3px solid #0f172a;
+            box-shadow: 0 0 8px rgba(15, 23, 42, 0.3);
+        }
+
+        /* Spinboxes/Inputs resembling Tkinter spinboxes */
+        .spinbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .spinbox-label {
+            font-size: 0.9rem;
+            color: #334155;
+            font-weight: 600;
+        }
+
+        input[type="number"] {
+            background-color: #ffffff;
+            color: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 5px;
+            width: 70px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* Progress indicator row */
+        .progress-label {
+            font-family: Consolas, monospace;
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: #b45309; /* Deep Amber */
+            margin-top: 8px;
+            min-height: 1.1rem;
+        }
+
+        /* Log console box */
+        .log-box {
+            background-color: #0f172a; /* Keep console dark for professional IDE style */
+            border: 1px solid #1e293b;
+            padding: 10px 15px;
+            font-family: Consolas, monospace;
+            font-size: 0.9rem;
+            color: #38bdf8; /* Cyan */
+            min-height: 60px;
+            max-height: 120px;
+            overflow-y: auto;
+            border-radius: 4px;
+            line-height: 1.4;
+            box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.06);
+        }
+
+        .log-entry {
+            margin-bottom: 2px;
+        }
+
+        .keyboard-guide {
+            text-align: center;
+            font-size: 0.85rem;
+            font-style: italic;
+            color: #64748b;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-window">
+        <!-- Title & Subtitle -->
+        <header>
+            <h1>ROBOT NAVIGATION SIMULATOR</h1>
+            <div class="map-title" id="mapName">Map: Loaded Map</div>
+        </header>
+
+        <!-- Canvas -->
+        <div class="canvas-container">
+            <canvas id="simulatorCanvas" width="600" height="600"></canvas>
+        </div>
+
+        <!-- Info Panel (Coordinates, Heading, Score) -->
+        <div class="info-panel">
+            <div class="info-item blue" id="posLabel">Position: (0, 0)</div>
+            <div class="info-item yellow" id="scoreLabel">Score: 0</div>
+            <div class="info-item blue" id="dirLabel">Heading: UP</div>
+        </div>
+
+        <!-- Primary Action buttons -->
+        <div class="btn-row">
+            <button class="btn-astar" onclick="showAstar()">Show A* Reference</button>
+            <button class="btn-run-rl" onclick="runStudentRl()">Run Student RL</button>
+            <button class="btn-reset-robot" onclick="resetRobot()">Reset Robot</button>
+        </div>
+
+        <!-- Map Editor Frame -->
+        <div class="label-frame">
+            <div class="label-frame-title">Map editor</div>
+            <div class="btn-row" style="flex-wrap: wrap; gap: 8px;">
+                <button class="btn-goal" id="edit-goal" onclick="setEditMode('goal')">Set Goal</button>
+                <button class="btn-subgoal" id="edit-sub_goal" onclick="setEditMode('sub_goal')">Toggle Sub-goal</button>
+                <button class="btn-obstacle" id="edit-node" onclick="setEditMode('node')">Toggle Node Obstacle</button>
+                <button class="btn-obstacle" id="edit-edge" onclick="setEditMode('edge')">Toggle Edge Obstacle</button>
+            </div>
+        </div>
+
+        <!-- Map IO Button row -->
+        <div class="btn-row">
+            <button class="btn-astar" onclick="saveMapJson()">Save Map JSON</button>
+            <button class="btn-astar" onclick="triggerLoadMapJson()">Load Map JSON</button>
+            <input type="file" id="mapFileInput" style="display: none;" accept=".json" onchange="loadMapJson(event)">
+        </div>
+
+        <!-- Student RL Training Frame -->
+        <div class="label-frame">
+            <div class="label-frame-title">Student RL training</div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="spinbox-group">
+                        <span class="spinbox-label">Map</span>
+                        <input type="number" id="mapIdInput" value="1" min="1" max="30">
+                        <button class="btn-goal" style="padding: 5px 10px;" onclick="loadTrainingMap()">Load Training Map</button>
+                    </div>
+                    <div class="spinbox-group">
+                        <span class="spinbox-label">Episodes per map</span>
+                        <input type="number" id="episodesInput" value="500" min="50" step="50">
+                    </div>
+                </div>
+                
+                <div class="btn-row" style="gap: 8px;">
+                    <button style="background-color: #6a1b9a;" onclick="trainCurrentMap()">Train Current Map</button>
+                    <button style="background-color: var(--accent-pink);" onclick="trainAllMaps()">Train All Maps</button>
+                    <button style="background-color: var(--accent-brown);" onclick="stopTraining()">Stop RL</button>
+                    <button style="background-color: #7f1d1d;" onclick="resetRlModel()">Reset RL Model</button>
+                </div>
+
+                <div class="progress-label" id="progressLabel">RL training idle</div>
+            </div>
+        </div>
+
+        <!-- Log Box -->
+        <div class="log-box" id="logBox">
+            <div class="log-entry">Simulator started. Use A W S D to control.</div>
+        </div>
+
+        <!-- Keyboard Guide -->
+        <div class="keyboard-guide">
+            Controls: W (Forward) | S (Backward) | A (Turn Left) | D (Turn Right)
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simulatorCanvas');
+        const ctx = canvas.getContext('2d');
+        const CANVAS_SIZE = 600;
+        
+        let mapData = {
+            width: 18,
+            height: 12,
+            start: [0, 0],
+            goal: [17, 11],
+            checkpoints: [],
+            blocked_nodes: [],
+            blocked_edges: [],
+            name: "Default Map"
+        };
+        
+        let robotState = {
+            x: 0,
+            y: 0,
+            dx: 0,
+            dy: 1,
+            score: 0,
+            discovered_nodes: [],
+            discovered_edges: []
+        };
+
+        let editMode = null;
+        let pendingEdgeStart = null;
+        let activePath = null;
+        let activePathColor = "#0284c7";
+        let isAutoRunning = false;
+        let autoRunTimer = null;
+        let isTrainingRunning = false;
+        let trainingTimer = null;
+
+        // Fetch everything on load
+        async function init() {
+            await fetchMap();
+            await fetchStatus();
+            setInterval(fetchStatus, 1000);
+        }
+
+        async function fetchMap() {
+            try {
+                const response = await fetch('/api/map');
+                if (!response.ok) throw new Error();
+                mapData = await response.json();
+                document.getElementById('mapName').textContent = `Map: ${mapData.name}`;
+                drawMap();
+            } catch (err) {
+                logMessage("Error loading map data from server.");
+            }
+        }
+
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/api/status');
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                updateState(data);
+            } catch (err) {
+                // Ignore background errors
+            }
+        }
+
+        function updateState(data) {
+            robotState.x = data.x;
+            robotState.y = data.y;
+            robotState.dx = data.dx;
+            robotState.dy = data.dy;
+            robotState.score = data.score;
+            robotState.discovered_nodes = data.discovered_nodes || [];
+            robotState.discovered_edges = data.discovered_edges || [];
+            
+            document.getElementById('posLabel').textContent = `Position: (${data.x}, ${data.y})`;
+            document.getElementById('scoreLabel').textContent = `Score: ${data.score}`;
+            
+            let dirName = "UP";
+            if (data.dx === 1 && data.dy === 0) dirName = "RIGHT";
+            else if (data.dx === -1 && data.dy === 0) dirName = "LEFT";
+            else if (data.dx === 0 && data.dy === -1) dirName = "DOWN";
+            document.getElementById('dirLabel').textContent = `Heading: ${dirName}`;
+            
+            document.getElementById('progressLabel').textContent = data.training_progress || "RL training idle";
+            
+            drawMap();
+        }
+
+        // Draw Map Logic mimicking app/UI.py 1:1
+        function getCanvasPadding() {
+            return Math.max(24, Math.min(60, CANVAS_SIZE * 0.08));
+        }
+
+        function getCanvasCoords(x, y) {
+            const padding = getCanvasPadding();
+            const step_x = (CANVAS_SIZE - 2 * padding) / Math.max(1, mapData.width - 1);
+            const step_y = (CANVAS_SIZE - 2 * padding) / Math.max(1, mapData.height - 1);
+            const cx = padding + x * step_x;
+            const cy = CANVAS_SIZE - (padding + y * step_y); // flip Y axis
+            return [cx, cy];
+        }
+
+        function isNodeDiscovered(x, y) {
+            return robotState.discovered_nodes.some(n => n[0] === x && n[1] === y);
+        }
+
+        function isEdgeDiscovered(n1, n2) {
+            return robotState.discovered_edges.some(edge => {
+                const [e1, e2] = edge;
+                return (e1[0] === n1[0] && e1[1] === n1[1] && e2[0] === n2[0] && e2[1] === n2[1]) ||
+                       (e1[0] === n2[0] && e1[1] === n2[1] && e2[0] === n1[0] && e2[1] === n1[1]);
+            });
+        }
+
+        function drawMap() {
+            ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+            
+            const padding = getCanvasPadding();
+            const step_x = (CANVAS_SIZE - 2 * padding) / Math.max(1, mapData.width - 1);
+            const step_y = (CANVAS_SIZE - 2 * padding) / Math.max(1, mapData.height - 1);
+            const spacing = Math.max(1, Math.min(step_x, step_y));
+            
+            const node_radius = Math.max(4, Math.min(12, spacing * 0.24));
+            const cross_half_size = Math.max(2, node_radius * 0.45);
+            const edge_width = Math.max(1, Math.floor(Math.min(3, spacing / 10)));
+            const robot_tip = Math.max(8, node_radius * 1.5);
+            const robot_base = Math.max(6, node_radius);
+            const font_size = Math.max(5, Math.floor(Math.min(8, spacing * 0.25)));
+
+            // 1. Draw Blocked Edges
+            mapData.blocked_edges.forEach(edge => {
+                const [n1, n2] = edge;
+                const [cx1, cy1] = getCanvasCoords(n1[0], n1[1]);
+                const [cx2, cy2] = getCanvasCoords(n2[0], n2[1]);
+                
+                ctx.beginPath();
+                ctx.moveTo(cx1, cy1);
+                ctx.lineTo(cx2, cy2);
+                ctx.lineWidth = edge_width + 1;
+                
+                if (isEdgeDiscovered(n1, n2)) {
+                    // Discovered: Red dashed line
+                    ctx.strokeStyle = "#ef5350";
+                    ctx.setLineDash([5, 5]);
+                } else {
+                    // Undiscovered: Yellow dashed line
+                    ctx.strokeStyle = "#eab308";
+                    ctx.setLineDash([5, 5]);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]); // reset
+            });
+
+            // Draw clear edges in light gray background lines (connecting all nodes)
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.lineWidth = edge_width;
+            for (let x = 0; x < mapData.width; x++) {
+                for (let y = 0; y < mapData.height; y++) {
+                    const [cx, cy] = getCanvasCoords(x, y);
+                    // connect Right
+                    if (x + 1 < mapData.width) {
+                        const [ncx, ncy] = getCanvasCoords(x + 1, y);
+                        const isBlocked = mapData.blocked_edges.some(edge => {
+                            const [e1, e2] = edge;
+                            return (e1[0] === x && e1[1] === y && e2[0] === x + 1 && e2[1] === y) ||
+                                   (e1[0] === x + 1 && e1[1] === y && e2[0] === x && e2[1] === y);
+                        });
+                        if (!isBlocked) {
+                            ctx.beginPath();
+                            ctx.moveTo(cx, cy);
+                            ctx.lineTo(ncx, ncy);
+                            ctx.stroke();
+                        }
+                    }
+                    // connect Up
+                    if (y + 1 < mapData.height) {
+                        const [ncx, ncy] = getCanvasCoords(x, y + 1);
+                        const isBlocked = mapData.blocked_edges.some(edge => {
+                            const [e1, e2] = edge;
+                            return (e1[0] === x && e1[1] === y && e2[0] === x && e2[1] === y + 1) ||
+                                   (e1[0] === x && e1[1] === y + 1 && e2[0] === x && e2[1] === y);
+                        });
+                        if (!isBlocked) {
+                            ctx.beginPath();
+                            ctx.moveTo(cx, cy);
+                            ctx.lineTo(ncx, ncy);
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+
+            // 2. Draw Active Path
+            if (activePath && activePath.length > 1) {
+                ctx.strokeStyle = activePathColor;
+                ctx.lineWidth = edge_width + 4;
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                ctx.beginPath();
+                const [startCx, startCy] = getCanvasCoords(activePath[0][0], activePath[0][1]);
+                ctx.moveTo(startCx, startCy);
+                for (let i = 1; i < activePath.length; i++) {
+                    const [cx, cy] = getCanvasCoords(activePath[i][0], activePath[i][1]);
+                    ctx.lineTo(cx, cy);
+                }
+                ctx.stroke();
+            }
+
+            // Draw Pending Edge highlight
+            if (pendingEdgeStart) {
+                const [pcx, pcy] = getCanvasCoords(pendingEdgeStart[0], pendingEdgeStart[1]);
+                ctx.strokeStyle = "#0f172a";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(pcx, pcy, node_radius + 5, 0, 2*Math.PI);
+                ctx.stroke();
+            }
+
+            // 3. Draw Nodes
+            for (let x = 0; x < mapData.width; x++) {
+                for (let y = 0; y < mapData.height; y++) {
+                    const [cx, cy] = getCanvasCoords(x, y);
+                    const isBlocked = mapData.blocked_nodes.some(n => n[0] === x && n[1] === y);
+                    
+                    if (isBlocked) {
+                        ctx.lineWidth = 2;
+                        if (isNodeDiscovered(x, y)) {
+                            // Discovered blocked: red filled circle with white cross
+                            ctx.fillStyle = "#ef5350";
+                            ctx.strokeStyle = "#b71c1c";
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, node_radius, 0, 2*Math.PI);
+                            ctx.fill();
+                            ctx.stroke();
+                            
+                            ctx.strokeStyle = "#ffffff";
+                            ctx.beginPath();
+                            ctx.moveTo(cx - cross_half_size, cy - cross_half_size);
+                            ctx.lineTo(cx + cross_half_size, cy + cross_half_size);
+                            ctx.moveTo(cx + cross_half_size, cy - cross_half_size);
+                            ctx.lineTo(cx - cross_half_size, cy + cross_half_size);
+                            ctx.stroke();
+                        } else {
+                            // Undiscovered blocked: yellow circle with dark cross
+                            ctx.fillStyle = "#fef3c7";
+                            ctx.strokeStyle = "#d97706";
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, node_radius, 0, 2*Math.PI);
+                            ctx.fill();
+                            ctx.stroke();
+                            
+                            ctx.strokeStyle = "#7c2d12";
+                            ctx.beginPath();
+                            ctx.moveTo(cx - cross_half_size, cy - cross_half_size);
+                            ctx.lineTo(cx + cross_half_size, cy + cross_half_size);
+                            ctx.moveTo(cx + cross_half_size, cy - cross_half_size);
+                            ctx.lineTo(cx - cross_half_size, cy + cross_half_size);
+                            ctx.stroke();
+                        }
+                    } else {
+                        // Clear Nodes
+                        let fill = "#f8fafc";
+                        let outline = "#0284c7";
+                        let isStart = mapData.start[0] === x && mapData.start[1] === y;
+                        let isGoal = mapData.goal[0] === x && mapData.goal[1] === y;
+                        let isCheckpoint = mapData.checkpoints.some(cp => cp[0] === x && cp[1] === y);
+                        
+                        if (isStart) {
+                            fill = "#16a34a"; // Green 600
+                            outline = "#15803d";
+                        } else if (isGoal) {
+                            fill = "#2563eb"; // Blue 600
+                            outline = "#1d4ed8";
+                        } else if (isCheckpoint) {
+                            // Check if reached
+                            const isReached = (robotState.x === x && robotState.y === y) || (x === 1 && y === 10 && robotState.x > 1);
+                            if (isReached) {
+                                fill = "#b45309"; // Amber 700
+                                outline = "#78350f";
+                            } else {
+                                fill = "#7c3aed"; // Purple 600
+                                outline = "#6d28d9";
+                            }
+                        }
+                        
+                        ctx.fillStyle = fill;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, node_radius, 0, 2*Math.PI);
+                        ctx.fill();
+                        ctx.stroke();
+                        
+                        // Node Text Labels
+                        if (isGoal) {
+                            ctx.fillStyle = "#ffffff";
+                            ctx.font = `bold ${font_size + 2}px Arial`;
+                            ctx.textAlign = "center";
+                            ctx.textBaseline = "middle";
+                            ctx.fillText("G", cx, cy);
+                        } else if (isCheckpoint) {
+                            ctx.fillStyle = "#ffffff";
+                            ctx.font = `bold ${font_size + 2}px Arial`;
+                            ctx.textAlign = "center";
+                            ctx.textBaseline = "middle";
+                            ctx.fillText("S", cx, cy);
+                        }
+                    }
+
+                    // Small coordinate labels below clear nodes
+                    if (mapData.width <= 18 && spacing >= 20) {
+                        ctx.fillStyle = "#64748b";
+                        ctx.font = `${font_size}px Arial`;
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "top";
+                        ctx.fillText(`${x},${y}`, cx, cy + node_radius + 4);
+                    }
+                }
+            }
+
+            // 4. Draw Robot (Agent)
+            const [rcx, rcy] = getCanvasCoords(robotState.x, robotState.y);
+            const dx = robotState.dx;
+            const dy = robotState.dy;
+            
+            ctx.fillStyle = "#eab308"; // Yellow 500
+            ctx.strokeStyle = "#ca8a04";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            if (dx === 0 && dy === 1) { // UP
+                ctx.moveTo(rcx, rcy - robot_tip);
+                ctx.lineTo(rcx - robot_base, rcy + robot_base);
+                ctx.lineTo(rcx + robot_base, rcy + robot_base);
+            } else if (dx === 1 && dy === 0) { // RIGHT
+                ctx.moveTo(rcx + robot_tip, rcy);
+                ctx.lineTo(rcx - robot_base, rcy - robot_base);
+                ctx.lineTo(rcx - robot_base, rcy + robot_base);
+            } else if (dx === 0 && dy === -1) { // DOWN
+                ctx.moveTo(rcx, rcy + robot_tip);
+                ctx.lineTo(rcx + robot_base, rcy - robot_base);
+                ctx.lineTo(rcx - robot_base, rcy - robot_base);
+            } else { // LEFT
+                ctx.moveTo(rcx - robot_tip, rcy);
+                ctx.lineTo(rcx + robot_base, rcy + robot_base);
+                ctx.lineTo(rcx + robot_base, rcy - robot_base);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // center dot on robot
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.arc(rcx, rcy, 3, 0, 2*Math.PI);
+            ctx.fill();
+        }
+
+        // Logger logMessage helper
+        function logMessage(text) {
+            const box = document.getElementById('logBox');
+            const entry = document.createElement('div');
+            entry.className = "log-entry";
+            entry.textContent = text;
+            box.appendChild(entry);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // Trigger action APIs
+        async function sendAPIAction(actionUrl, actionName) {
+            try {
+                const response = await fetch(actionUrl);
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                updateState(data);
+                if (data.message) {
+                    logMessage(data.message);
+                }
+                return data;
+            } catch (err) {
+                logMessage(`Failed: ${actionName}`);
+                return null;
+            }
+        }
+
+        // Manual controls (WASD/Buttons)
+        function handleManualControl(key) {
+            isAutoRunning = false;
+            activePath = null;
+            pendingEdgeStart = null;
+            
+            let action = "";
+            if (key === 'w') action = "forward";
+            else if (key === 's') action = "backward";
+            else if (key === 'a') action = "turn_left";
+            else if (key === 'd') action = "turn_right";
+            
+            if (action) {
+                sendAPIAction(`/api/action?type=${action}`, `Move ${action}`);
+            }
+        }
+
+        // WASD key listeners
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (['w', 'a', 's', 'd'].includes(key)) {
+                handleManualControl(key);
+            }
+        });
+
+        // Show A* Reference Path
+        async function showAstar() {
+            isAutoRunning = false;
+            isTrainingRunning = false;
+            const data = await sendAPIAction('/api/action?type=astar', 'A* Path');
+            if (data && data.path) {
+                activePath = data.path;
+                activePathColor = "#0284c7";
+                drawMap();
+            }
+        }
+
+        // Run Student RL Policy
+        async function runStudentRl() {
+            if (isAutoRunning) return;
+            isTrainingRunning = false;
+            isAutoRunning = true;
+            activePath = null;
+            logMessage(`Running saved Student RL policy toward (${mapData.goal[0]}, ${mapData.goal[1]}).`);
+            stepStudentRlLoop();
+        }
+
+        async function stepStudentRlLoop() {
+            if (!isAutoRunning) return;
+            const data = await sendAPIAction('/api/action?type=step_student_rl', 'Step RL');
+            if (data) {
+                if (data.path) {
+                    activePath = data.path;
+                    activePathColor = "#d97706";
+                    drawMap();
+                }
+                if (data.status === true) {
+                    isAutoRunning = false;
+                    logMessage(`Student RL policy reached goal.`);
+                } else if (data.status === false) {
+                    isAutoRunning = false;
+                } else {
+                    autoRunTimer = setTimeout(stepStudentRlLoop, 350);
+                }
+            } else {
+                isAutoRunning = false;
+            }
+        }
+
+        // Reset Robot Position
+        function resetRobot() {
+            isAutoRunning = false;
+            isTrainingRunning = false;
+            activePath = null;
+            pendingEdgeStart = null;
+            sendAPIAction('/api/action?type=reset_robot', 'Reset Robot');
+        }
+
+        // Map Editing mode
+        function setEditMode(mode) {
+            editMode = (editMode === mode) ? null : mode;
+            pendingEdgeStart = null;
+            
+            ['goal', 'sub_goal', 'node', 'edge'].forEach(m => {
+                document.getElementById(`edit-${m}`).classList.remove('btn-active');
+            });
+            
+            if (editMode) {
+                document.getElementById(`edit-${editMode}`).classList.add('btn-active');
+                logMessage(`Edit mode: ${editMode.toUpperCase().replace('_', ' ')}. Click nodes on grid.`);
+            } else {
+                logMessage("Edit mode disabled.");
+            }
+        }
+
+        // Handle Canvas Grid clicks for editor
+        canvas.addEventListener('mousedown', function(e) {
+            if (!editMode) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            const padding = getCanvasPadding();
+            const step_x = (CANVAS_SIZE - 2 * padding) / Math.max(1, mapData.width - 1);
+            const step_y = (CANVAS_SIZE - 2 * padding) / Math.max(1, mapData.height - 1);
+            
+            let closestCoord = null;
+            let minDist = Math.min(step_x, step_y) * 0.35;
+            
+            for (let x = 0; x < mapData.width; x++) {
+                for (let y = 0; y < mapData.height; y++) {
+                    const [cx, cy] = getCanvasCoords(x, y);
+                    const dist = Math.sqrt((mouseX - cx)**2 + (mouseY - cy)**2);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        closestCoord = [x, y];
+                    }
+                }
+            }
+            
+            if (!closestCoord) {
+                logMessage("Click closer to a map node.");
+                return;
+            }
+            
+            handleEditorClick(closestCoord);
+        });
+
+        async function handleEditorClick(coord) {
+            activePath = null;
+            const [x, y] = coord;
+            
+            if (editMode === 'goal') {
+                await sendAPIAction(`/api/action?type=set_goal&x=${x}&y=${y}`, 'Set Goal');
+                fetchMap();
+            } else if (editMode === 'sub_goal') {
+                await sendAPIAction(`/api/action?type=toggle_sub_goal&x=${x}&y=${y}`, 'Toggle Sub-goal');
+                fetchMap();
+            } else if (editMode === 'node') {
+                await sendAPIAction(`/api/action?type=toggle_node_obstacle&x=${x}&y=${y}`, 'Toggle Node');
+                fetchMap();
+            } else if (editMode === 'edge') {
+                if (!pendingEdgeStart) {
+                    pendingEdgeStart = coord;
+                    logMessage(`Selected edge start (${x}, ${y}). Click an adjacent node.`);
+                    drawMap();
+                } else {
+                    const [x1, y1] = pendingEdgeStart;
+                    if (Math.abs(x1 - x) + Math.abs(y1 - y) === 1) {
+                        await sendAPIAction(`/api/action?type=toggle_edge_obstacle&x1=${x1}&y1=${y1}&x2=${x}&y2=${y}`, 'Toggle Edge');
+                        pendingEdgeStart = null;
+                        fetchMap();
+                    } else {
+                        logMessage("Second node must be adjacent to the first.");
+                        pendingEdgeStart = null;
+                        drawMap();
+                    }
+                }
+            }
+        }
+
+        // Map Saving / Loading JSON
+        function saveMapJson() {
+            fetch('/api/map')
+                .then(r => r.json())
+                .then(data => {
+                    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${data.name || 'custom_map'}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    logMessage(`Downloaded map file: ${data.name}.json`);
+                });
+        }
+
+        function triggerLoadMapJson() {
+            document.getElementById('mapFileInput').click();
+        }
+
+        function loadMapJson(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const loadedMap = JSON.parse(e.target.result);
+                    fetch('/api/action?type=reset_robot'); // reset
+                    fetch('/api/action?type=set_goal&x=' + loadedMap.goal[0] + '&y=' + loadedMap.goal[1]);
+                    logMessage(`Loaded local map file: ${file.name}`);
+                    fetchMap();
+                } catch (err) {
+                    logMessage("Failed to parse map JSON.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Load Training Map
+        async function loadTrainingMap() {
+            const mapId = document.getElementById('mapIdInput').value;
+            isAutoRunning = false;
+            isTrainingRunning = false;
+            activePath = null;
+            pendingEdgeStart = null;
+            await sendAPIAction(`/api/action?type=load_training_map&id=${mapId}`, 'Load Training Map');
+            fetchMap();
+        }
+
+        // Reinforcement Learning training loops
+        async function trainCurrentMap() {
+            if (isTrainingRunning) return;
+            isAutoRunning = false;
+            activePath = null;
+            isTrainingRunning = true;
+            
+            const eps = document.getElementById('episodesInput').value;
+            const data = await sendAPIAction(`/api/action?type=train_start&episodes=${eps}`, 'Start Training');
+            if (data) {
+                trainingLoop();
+            }
+        }
+
+        async function trainAllMaps() {
+            if (isTrainingRunning) return;
+            isAutoRunning = false;
+            activePath = null;
+            isTrainingRunning = true;
+            
+            const eps = document.getElementById('episodesInput').value;
+            const data = await sendAPIAction(`/api/action?type=train_all_start&episodes=${eps}`, 'Start All Training');
+            if (data) {
+                trainingLoop();
+            }
+        }
+
+        async function trainingLoop() {
+            if (!isTrainingRunning) return;
+            
+            try {
+                const response = await fetch('/api/action?type=train_batch');
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                
+                if (data.path) {
+                    activePath = data.path;
+                    activePathColor = "#be185d";
+                    drawMap();
+                }
+                
+                updateState(data);
+                
+                if (data.message) {
+                    logMessage(data.message);
+                }
+                
+                if (data.done === true) {
+                    isTrainingRunning = false;
+                    logMessage("RL Model training complete!");
+                } else if (data.done === false) {
+                    trainingTimer = setTimeout(trainingLoop, 50);
+                } else {
+                    isTrainingRunning = false;
+                }
+            } catch (err) {
+                isTrainingRunning = false;
+                logMessage("Training interrupted due to network error.");
+            }
+        }
+
+        function stopTraining() {
+            isTrainingRunning = false;
+            sendAPIAction('/api/action?type=stop_rl', 'Stop RL');
+        }
+
+        function resetRlModel() {
+            isAutoRunning = false;
+            isTrainingRunning = false;
+            activePath = null;
+            sendAPIAction('/api/action?type=reset_rl', 'Reset RL Model');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

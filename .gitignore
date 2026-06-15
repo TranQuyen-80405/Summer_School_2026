@@ -1,0 +1,9 @@
+# Bỏ qua tất cả các file và thư mục
+/*
+
+# Nhưng giữ lại thư mục server và các file bên trong nó
+!/server/
+!/server/**
+
+# Giữ lại file .gitignore để nó được theo dõi
+!/.gitignore

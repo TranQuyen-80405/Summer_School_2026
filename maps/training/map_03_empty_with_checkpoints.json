@@ -1,0 +1,32 @@
+{
+  "blocked_edges": [],
+  "blocked_nodes": [],
+  "checkpoints": [
+    [
+      1,
+      10
+    ],
+    [
+      16,
+      1
+    ]
+  ],
+  "goal": [
+    17,
+    11
+  ],
+  "height": 12,
+  "metadata": {
+    "difficulty": "starter",
+    "dimensions": "18x12",
+    "lesson": "Students can edit reward, sensor handling, and map data.",
+    "training_order": 3
+  },
+  "name": "Empty With Checkpoints",
+  "start": [
+    0,
+    0
+  ],
+  "version": 1,
+  "width": 18
+}

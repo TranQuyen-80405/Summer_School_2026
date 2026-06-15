@@ -1,0 +1,23 @@
+{
+  "blocked_edges": [],
+  "blocked_nodes": [],
+  "checkpoints": [],
+  "goal": [
+    17,
+    11
+  ],
+  "height": 12,
+  "metadata": {
+    "difficulty": "starter",
+    "dimensions": "18x12",
+    "lesson": "Students can edit reward, sensor handling, and map data.",
+    "training_order": 1
+  },
+  "name": "Empty Grid",
+  "start": [
+    0,
+    0
+  ],
+  "version": 1,
+  "width": 18
+}
